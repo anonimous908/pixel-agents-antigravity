@@ -65,7 +65,10 @@ import type { ConsentEffects } from '../../server/src/providers/hook/consentExec
 import { applyConsentChoice } from '../../server/src/providers/hook/consentExecutor.js';
 import { hooksConsentRequest } from '../../server/src/providers/hook/consentGate.js';
 import {
+  activeProvider,
+  agyProvider,
   claudeProvider,
+  copyAgyHookScript,
   copyHookScript,
   hookProviderById,
   hookProviders,
@@ -206,7 +209,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
     });
 
     // Create shared runtime (owns timer Maps, scanners, hook handler, dismissal tracker)
-    this.runtime = new AgentRuntime(this.store, claudeProvider);
+    this.runtime = new AgentRuntime(this.store, activeProvider);
 
     this.initServer();
   }
@@ -278,7 +281,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
         // Only hook installation/script-copy is gated by the toggle. The
         // runtime's single hooksEnabled ref follows the Claude provider until
         // the scanners grow per-provider awareness with the Settings UI.
-        const hooksEnabled = getHooksEnabled(claudeProvider.id);
+        const hooksEnabled = getHooksEnabled(activeProvider.id);
         this.runtime.hooksEnabled.current = hooksEnabled;
         if (hooksEnabled) {
           void this.installHooksIfConsented(config.port, config.token);
@@ -313,6 +316,13 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
     if (provider.id === claudeProvider.id && !copyHookScript(this.context.extensionPath)) {
       vscode.window.showErrorMessage(
         'Pixel Agents: could not install the hook script — hooks not installed.',
+      );
+      await this.reportHooksStatus(provider);
+      return;
+    }
+    if (provider.id === agyProvider.id && !copyAgyHookScript(this.context.extensionPath)) {
+      vscode.window.showErrorMessage(
+        'Pixel Agents: could not install the Antigravity hook script — hooks not installed.',
       );
       await this.reportHooksStatus(provider);
       return;
@@ -374,7 +384,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
       // The runtime's single hooksEnabled ref gates the CLAUDE scanners; it
       // follows only the Claude provider until the scanners grow per-provider
       // awareness alongside the Settings UI.
-      if (provider.id === claudeProvider.id) this.runtime.hooksEnabled.current = enabled;
+      if (provider.id === activeProvider.id) this.runtime.hooksEnabled.current = enabled;
       console.log(`[Pixel Agents] Hooks ${enabled ? 'enabled' : 'disabled'} by user`);
     }
     // Report the truth either way: on failure the entries are still on disk and
@@ -422,19 +432,19 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
    *  the office is opened, which also means hooks are not installed until the
    *  panel is first viewed. Fail-closed by construction: no answer, no write. */
   private async installHooksIfConsented(port: number, token: string): Promise<void> {
-    if (getHooksConsent(claudeProvider.id) !== 'granted') {
-      if (!(await claudeProvider.areHooksInstalled())) {
+    if (getHooksConsent(activeProvider.id) !== 'granted') {
+      if (!(await activeProvider.areHooksInstalled())) {
         return; // fresh install — the webview consent dialog owns this ask
       }
       // Already installed and already firing: grant and migrate silently.
-      grantHooksConsent(claudeProvider.id);
+      grantHooksConsent(activeProvider.id);
     }
-    await this.installHooksAndScript(claudeProvider, port, token);
+    await this.installHooksAndScript(activeProvider, port, token);
     // Truthful success report for THIS path: a webviewReady handshake that
     // raced the install read the pre-install state, and installHooksAndScript
     // itself no longer sends an optimistic status (its other caller,
     // setHooksEnabled, re-derives on its own).
-    await this.reportHooksStatus(claudeProvider);
+    await this.reportHooksStatus(activeProvider);
   }
 
   /** This surface's half of carrying out a consent answer for one provider. The choice→action rule and the write
@@ -456,7 +466,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
       syncHooksPreferenceOff: () => {
         // Durable writes are the executor's own atomic recordHooksDecline;
         // this only mirrors the live runtime ref the CLAUDE scanners read.
-        if (provider.id === claudeProvider.id) {
+        if (provider.id === activeProvider.id) {
           this.runtime.hooksEnabled.current = false;
         }
       },
@@ -614,7 +624,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
           broadcast: (m) => this.sendOrBuffer(m),
           reply: (m) => this.sendOrBuffer(m),
           suggestions: () =>
-            collectDirectorySuggestions(claudeProvider, this.shownHostDirectories()),
+            collectDirectorySuggestions(activeProvider, this.shownHostDirectories()),
         });
       } else if (message.type === 'setShowHostDirectories') {
         if (typeof message.enabled === 'boolean') {
@@ -687,8 +697,8 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
         // from the first frame.
         this.webview?.postMessage({
           type: 'providerCapabilities',
-          readingTools: [...claudeProvider.readingTools],
-          subagentToolNames: [...claudeProvider.subagentToolNames],
+          readingTools: [...activeProvider.readingTools],
+          subagentToolNames: [...activeProvider.subagentToolNames],
         });
 
         // Settings + Directory→Area mappings MUST be dispatched BEFORE restoreAgents
@@ -717,7 +727,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
         // settingsLoaded.hooksEnabled stays a single boolean carrying the
         // CLAUDE provider's preference until the Settings UI grows a
         // per-provider list — its sole webview reader is the hooks tooltip.
-        const hooksEnabled = getHooksEnabled(claudeProvider.id);
+        const hooksEnabled = getHooksEnabled(activeProvider.id);
         const hooksInfoShown = this.adapter.getSetting<boolean>(GLOBAL_KEY_HOOKS_INFO_SHOWN, false);
         const showAreas = this.adapter.getSetting<boolean>(GLOBAL_KEY_SHOW_AREAS, false);
         const bypassPermissions = this.adapter.getSetting<boolean>(

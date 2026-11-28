@@ -1,3 +1,23 @@
+> [!NOTE]
+> **Unofficial Fork for Antigravity (`agy`)**
+>
+> This is an **unofficial community fork** of [pixel-agents-hq/pixel-agents](https://github.com/pixel-agents-hq/pixel-agents) adapted to work with **Antigravity CLI (`agy`)** and **Antigravity IDE** instead of Claude Code.
+> All original design, artwork, and core architecture belong to the official Pixel Agents authors (MIT License preserved in [LICENSE](LICENSE)).
+>
+> **What's different in this fork (`antigravity` branch):**
+>
+> - Clicking **`+ Agent`** opens `agy` in the IDE terminal and links it to its office character via `PIXEL_AGENTS_SESSION_ID`.
+> - Real-time character animations (reading, editing, running commands, waiting, and resting) driven by Antigravity hooks (`~/.gemini/config/hooks.json`).
+> - Isolated provider under `server/src/providers/hook/agy/` with unit tests (`server/__tests__/agy.test.ts`).
+>
+> **Build & install in Antigravity IDE:**
+>
+> ```bash
+> npm ci
+> npx @vscode/vsce package --no-dependencies --out ../pixel-agents-agy.vsix
+> antigravity-ide --install-extension ../pixel-agents-agy.vsix --force
+> ```
+
 <h1 align="center">
   <a href="https://github.com/pixel-agents-hq/pixel-agents/discussions">
     <img src="webview-ui/public/banner.png" alt="Pixel Agents" width="728">

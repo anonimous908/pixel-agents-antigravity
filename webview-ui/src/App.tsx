@@ -275,9 +275,9 @@ function App() {
     onClose: handleIntroClose,
   } = useIntroTour({ consentRequest, hooksInstalled, hooksStatusSeq, dismissConsentRequest });
 
-  // The Settings surface renders one provider today; its checkbox binds to
-  // the Claude row of the per-provider install-state map.
-  const claudeHooksInstalled = hooksInstalled['claude'] === true;
+  // The Settings surface renders one provider today; bind to the first reported provider.
+  const activeHookEntry = Object.entries(hooksInstalled)[0];
+  const claudeHooksInstalled = activeHookEntry?.[1] === true;
 
   // Mutate Directory→Area mappings locally + send to server. Updates OfficeState in
   // the same tick so a follow-up agentCreated picks up the new mapping.
@@ -991,8 +991,7 @@ function App() {
           // asking for ON. No optimistic local update either; both backends answer with the truthful hooksStatus this
           // checkbox renders, so it lands correct instead of flickering when an install fails. The providerId is
           // ECHOED from that row (never originated here), so nothing sends until the row has arrived.
-          const [rowProviderId] =
-            Object.entries(hooksInstalled).find(([id]) => id === 'claude') ?? [];
+          const [rowProviderId] = activeHookEntry ?? [];
           if (rowProviderId !== undefined) {
             transport.send({
               type: 'setHooksEnabled',

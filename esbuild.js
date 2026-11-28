@@ -39,19 +39,37 @@ function copyAssets() {
  * Produces a self-contained CJS file with shebang for Claude Code to execute.
  */
 function buildHooks() {
-  const hooksDir = path.join(__dirname, 'server', 'src', 'providers', 'hook', 'claude', 'hooks');
-  // The hook script, and the status line bridge (Settings → Usage Bars).
-  const entries = ['claude-hook.ts', 'claude-statusline.ts']
-    .map((name) => path.join(hooksDir, name))
-    .filter((entry) => fs.existsSync(entry));
-  if (entries.length === 0) return;
+  const claudeHooksDir = path.join(
+    __dirname,
+    'server',
+    'src',
+    'providers',
+    'hook',
+    'claude',
+    'hooks',
+  );
+  const agyHooksDir = path.join(__dirname, 'server', 'src', 'providers', 'hook', 'agy', 'hooks');
+  // The hook scripts, and the status line bridge (Settings → Usage Bars).
+  const candidateEntries = {
+    'claude-hook': path.join(claudeHooksDir, 'claude-hook.ts'),
+    'claude-statusline': path.join(claudeHooksDir, 'claude-statusline.ts'),
+    'agy-hook': path.join(agyHooksDir, 'agy-hook.ts'),
+  };
+  const entryPoints = Object.fromEntries(
+    Object.entries(candidateEntries).filter(([, entry]) => fs.existsSync(entry)),
+  );
+  if (Object.keys(entryPoints).length === 0) return;
+  const outdir = path.join(__dirname, 'dist', 'hooks');
+  if (fs.existsSync(outdir)) {
+    fs.rmSync(outdir, { recursive: true, force: true });
+  }
   require('esbuild').buildSync({
-    entryPoints: entries,
+    entryPoints,
     bundle: true,
     platform: 'node',
     target: 'node18',
     format: 'cjs',
-    outdir: path.join(__dirname, 'dist', 'hooks'),
+    outdir,
     banner: { js: '#!/usr/bin/env node' },
   });
   console.log('✓ Built hooks/ → dist/hooks/');
