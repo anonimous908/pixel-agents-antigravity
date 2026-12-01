@@ -88,6 +88,8 @@ To use Claude with `--dangerously-skip-permissions`, turn on **Settings → Skip
 
 Pixel Agents also detects Claude sessions started outside the extension. Turn on **Settings → Watch All Sessions** to include sessions from other workspaces.
 
+For a clean, distraction-free VS Code layout (side-by-side office + terminal with no extra toolbars or center editor watermark), see [docs/vscode-recommendations.md](docs/vscode-recommendations.md).
+
 ### Standalone CLI
 
 Run Pixel Agents from anywhere:
