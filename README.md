@@ -1,3 +1,23 @@
+> [!NOTE]
+> **Unofficial Fork for Antigravity (`agy`)**
+>
+> This is an **unofficial community fork** of [pixel-agents-hq/pixel-agents](https://github.com/pixel-agents-hq/pixel-agents) adapted to work with **Antigravity CLI (`agy`)** and **Antigravity IDE** instead of Claude Code.
+> All original design, artwork, and core architecture belong to the official Pixel Agents authors (MIT License preserved in [LICENSE](LICENSE)).
+>
+> **What's different in this fork (`antigravity` branch):**
+>
+> - Clicking **`+ Agent`** opens `agy` in the IDE terminal and links it to its office character via `PIXEL_AGENTS_SESSION_ID`.
+> - Real-time character animations (reading, editing, running commands, waiting, and resting) driven by Antigravity hooks (`~/.gemini/config/hooks.json`).
+> - Isolated provider under `server/src/providers/hook/agy/` with unit tests (`server/__tests__/agy.test.ts`).
+>
+> **Build & install in Antigravity IDE:**
+>
+> ```bash
+> npm ci
+> npx @vscode/vsce package --no-dependencies --out ../pixel-agents-agy.vsix
+> antigravity-ide --install-extension ../pixel-agents-agy.vsix --force
+> ```
+
 <h1 align="center">
   <a href="https://github.com/pixel-agents-hq/pixel-agents/discussions">
     <img src="webview-ui/public/banner.png" alt="Pixel Agents" width="728">
@@ -67,6 +87,8 @@ The VS Code extension and the standalone CLI can run side by side: both share th
 To use Claude with `--dangerously-skip-permissions`, turn on **Settings → Skip Permissions**. It stays on for every agent launched from that host until you turn it off. Only use this when you accept the security implications.
 
 Pixel Agents also detects Claude sessions started outside the extension. Turn on **Settings → Watch All Sessions** to include sessions from other workspaces.
+
+For a clean, distraction-free VS Code layout (side-by-side office + terminal with no extra toolbars or center editor watermark), see [docs/vscode-recommendations.md](docs/vscode-recommendations.md).
 
 ### Standalone CLI
 

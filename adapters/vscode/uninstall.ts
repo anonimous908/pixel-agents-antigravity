@@ -21,8 +21,8 @@ const logError = (err: unknown): void => {
 
 // There is no UI to surface errors to after uninstall — log and exit cleanly
 // (an unhandledRejection here would just be noise in VS Code's uninstall flow).
-uninstallHooks()
-  .catch(logError)
+Promise.all(hookProviders.map((p) => p.uninstallHooks().catch(logError)))
+  .then(() => uninstallHooks().catch(logError))
   .then(() => Promise.all(hookProviders.map((p) => p.usageBridge?.uninstall())))
   .catch(logError)
   .finally(() => {
